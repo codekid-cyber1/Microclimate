@@ -2,12 +2,17 @@ import { API_CONFIG } from "./config";
 import type { Coordinates, ForecastData, GeocodingResponse, WeatherData } from "./type";
 
 class WeatherAPI{
-    private createUrl(endpoint: string, params: Record<string, string | number>){
+    private createUrl(
+        endpoint: "weather" | "forecast" | "reverse" | "direct",
+        params: Record<string, string | number>
+    ){
         const searchParms = new URLSearchParams({
-            appid: API_CONFIG.API_KEY,
-            ...params,
+            endpoint,
+            ...Object.fromEntries(
+                Object.entries(params).map(([k, v]) => [k, String(v)])
+            ),
         })
-        return `${endpoint}?${searchParms.toString()}`
+        return `${API_CONFIG.PROXY_URL}?${searchParms.toString()}`
     }
     private async fetchData<T>(url: string): Promise<T>{
         const response =await fetch(url)
@@ -17,7 +22,7 @@ class WeatherAPI{
         return response.json()
     }
     async getCurrentWeather({lat,lon}:Coordinates):Promise<WeatherData>{  
-        const url = this.createUrl(`${API_CONFIG.BASE_URL}/weather`,{
+        const url = this.createUrl("weather",{
             lat: lat.toString(),
             lon: lon.toString(),
             units: API_CONFIG.DEFAULT_PARAMS.units,
@@ -25,7 +30,7 @@ class WeatherAPI{
         return this.fetchData<WeatherData>(url)
     }
     async getForecast({lat,lon}:Coordinates):Promise<ForecastData>{  
-        const url = this.createUrl(`${API_CONFIG.BASE_URL}/forecast`,{
+        const url = this.createUrl("forecast",{
             lat: lat.toString(),
             lon: lon.toString(),
             units: API_CONFIG.DEFAULT_PARAMS.units,
@@ -33,7 +38,7 @@ class WeatherAPI{
         return this.fetchData<ForecastData>(url)
     }
     async reverseGetcode({lat,lon}:Coordinates):Promise<GeocodingResponse[]>{  
-        const url = this.createUrl(`${API_CONFIG.GEO}/reverse`,{
+        const url = this.createUrl("reverse",{
             lat: lat.toString(),
             lon: lon.toString(),
             limit: 1,
@@ -41,7 +46,7 @@ class WeatherAPI{
         return this.fetchData<GeocodingResponse[]>(url)
     }
     async searchLocations(query:string):Promise<GeocodingResponse[]>{  
-        const url = this.createUrl(`${API_CONFIG.GEO}/direct`,{
+        const url = this.createUrl("direct",{
             q: query,
             limit: "5",
         });
